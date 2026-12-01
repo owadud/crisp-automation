@@ -31,6 +31,33 @@ def same_source(a: dict, b: dict) -> bool:
     return all(str(a.get(k, "")).strip().lower() == str(b.get(k, "")).strip().lower() for k in keys)
 
 
+def for_campaign(sources: list[dict], campaign: str) -> list[dict]:
+    """The synced lists that feed this campaign (all of them when no campaign is chosen)."""
+    key = str(campaign or "").strip().lower()
+    if not key:
+        return list(sources)
+    return [s for s in sources if str(s.get("campaign", "")).strip().lower() == key]
+
+
+def prefill(campaign: str, saved: dict | None, sources: list[dict], editor: dict, editor_name: str) -> dict:
+    """What 'Import or sync…' starts with. The chosen Results campaign decides the list:
+    its synced list if it has one, else its saved campaign settings. Only with no
+    campaign chosen (or one that was never saved) does the open editor fill it in."""
+    mine = for_campaign(sources, campaign) if campaign else []
+    if mine:
+        src = mine[-1]
+        return {"kind": src.get("kind") or "sheet", "csv": src.get("csv", ""), "sheet_url": src.get("sheet_url", ""),
+                "tab": src.get("tab", ""), "key": src.get("key", ""), "campaign": campaign,
+                "reference": src.get("reference", "")}
+    v = saved or editor
+    p = {"kind": v.get("source") or "csv", "csv": v.get("csv", ""), "sheet_url": v.get("sheet_url", ""),
+         "tab": v.get("sheet_tab", ""), "key": v.get("google_key", "") or editor.get("google_key", ""),
+         "campaign": campaign or editor_name, "reference": v.get("reference", "")}
+    if p["kind"] != "sheet" and not p["csv"]:
+        p["kind"] = "sheet"
+    return p
+
+
 class SyncSources:
     def __init__(self, path: Path):
         self.path = Path(path)

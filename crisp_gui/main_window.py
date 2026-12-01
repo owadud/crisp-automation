@@ -684,12 +684,9 @@ class MainWindow(QMainWindow):
     def import_earlier_sends(self):
         """Choose any list (CSV or Sheet tab) and add the sends it records; optionally keep it synced."""
         v = self.campaign_values()
-        prefill = {"kind": v.get("source") or "csv", "csv": v.get("csv", ""), "sheet_url": v.get("sheet_url", ""),
-                   "tab": v.get("sheet_tab", ""), "key": v.get("google_key", ""),
-                   "campaign": self._selected_campaign() or self.campaign_name(v),
-                   "reference": v.get("reference", "")}
-        if prefill["kind"] != "sheet" and not prefill["csv"]:
-            prefill["kind"] = "sheet"
+        name = self._selected_campaign()
+        saved = self._saved_campaign_settings(name)
+        prefill = results_sync.prefill(name, saved, self.sync_sources.items, v, self.campaign_name(v))
         chosen = import_dialog.ask_source(self, self.tm, prefill, self.results.campaigns(), self._sheet_factory)
         if not chosen:
             return
@@ -697,11 +694,30 @@ class MainWindow(QMainWindow):
         src = self.sync_sources.add(chosen) if keep else dict(chosen, id="")
         self._run_sync([src], then=None)
 
+    def _saved_campaign_settings(self, name: str) -> dict | None:
+        """Settings of the saved campaign whose Results name is `name` (its name, or the
+        campaign / subject it records sends under)."""
+        key = str(name or "").strip().lower()
+        if not key:
+            return None
+        c = self.campaign_store.by_name(name)
+        if c is None:
+            c = next((x for x in self.campaign_store.list()
+                      if str(x.settings.get("campaign") or x.settings.get("subject") or "").strip().lower() == key),
+                     None)
+        return dict(c.settings) if c else None
+
     def sync_now(self):
-        if not self.sync_sources.items:
+        """Sync the lists of the campaign chosen on Results (every synced list for All campaigns)."""
+        name = self._selected_campaign()
+        sources = results_sync.for_campaign(self.sync_sources.items, name)
+        if not sources:
+            if name:          # this campaign has no synced list yet: choose it now, pre-filled from the campaign
+                self.import_earlier_sends()
+                return
             W.inform(self, "No synced lists", "Click Import or sync…, choose a list and tick Keep in sync.")
             return
-        self._run_sync(list(self.sync_sources.items), then=None)
+        self._run_sync(sources, then=None)
 
     def _run_sync(self, sources, then):
         """Read the lists in the background, then show what was added (and continue with `then`)."""

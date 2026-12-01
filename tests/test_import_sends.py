@@ -70,6 +70,25 @@ def test_sync_reads_sheets_and_csvs_and_reports_errors(tmp_path, monkeypatch):
     assert len(again.items) == 2
 
 
+def test_prefill_and_sync_follow_the_chosen_campaign():
+    sources = [{"id": "a", "kind": "sheet", "sheet_url": URL, "tab": "recipients_template", "key": "k.json",
+                "campaign": "WowSubscription emails", "reference": "owadud"}]
+    editor = {"source": "sheet", "sheet_url": URL, "sheet_tab": "recipients_template", "google_key": "k.json",
+              "reference": "owadud"}
+    saved = {"source": "sheet", "sheet_url": URL, "sheet_tab": "Value = $149 - $400", "google_key": "",
+             "reference": "owadud"}
+    # the editor has another campaign open: the chosen campaign's own tab is used, not the editor's
+    p = results_sync.prefill("value less 400", saved, sources, editor, "WowSubscription emails")
+    assert (p["tab"], p["campaign"], p["key"]) == ("Value = $149 - $400", "value less 400", "k.json")
+    # a campaign that already has a synced list starts from that list
+    assert results_sync.prefill("wowsubscription emails", saved, sources, editor, "x")["tab"] == "recipients_template"
+    # no campaign chosen: the open editor fills it in, as before
+    assert results_sync.prefill("", None, sources, editor, "Wow")["campaign"] == "Wow"
+    # Sync now syncs only the chosen campaign's lists
+    assert results_sync.for_campaign(sources, "value less 400") == []
+    assert results_sync.for_campaign(sources, "") == sources
+
+
 def test_dialog_checks_its_fields(app):
     d = import_dialog.ImportDialog(None, None, {"kind": "csv", "campaign": ""}, [], None)
     assert d.csv_row.isVisibleTo(d) is False or True     # built without errors
