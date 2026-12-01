@@ -963,11 +963,14 @@ def report_to_admin(completed, failed, skipped, eligible_count, error=""):
             cfg = admin_report.auto_config(cfg)     # built-in collector: summaries only, no per-PC setup
             if cfg is None:
                 return
+        # the message as sent: API/My-email send the text; browser mode inserts a Crisp shortcut
+        message = ("\n---\n".join(API_TEXTS) if API_TEXTS else f"(Crisp shortcut: {SHORTCUT})")
         run = admin_report.build_run(
             runner=RUNNER_NAME or socket.gethostname(), host=socket.gethostname(), version=APP_VERSION,
             campaign=CAMPAIGN, mode={"email": "My email", "api": "Crisp API"}.get(SEND_MODE, "Browser"),
             sent=completed, failed=failed, skipped=skipped, eligible=eligible_count,
-            started=sc.stamp(RUN_STARTED), finished=sc.stamp(), error=error or "")
+            started=sc.stamp(RUN_STARTED), finished=sc.stamp(), error=error or "",
+            subject=SUBJECT, message=message)
         admin_report.report_from_files(cfg, run, REPORT)
         print(f"Admin report sent ({len(REPORT)} recipient row(s)).", flush=True)
     except Exception as exc:  # noqa: BLE001

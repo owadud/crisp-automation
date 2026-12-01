@@ -327,7 +327,8 @@ class MainWindow(QMainWindow):
                                             "Version(s)", "Last run"), self)
         self.team_page.admin_people.setModel(self.admin_people_rows)
         self.admin_runs_rows = RowsModel(("Reported", "Teammate", "Computer", "Version", "Campaign", "Mode",
-                                          "Sent", "Failed", "Skipped", "Finished", "Error"), self)
+                                          "Subject", "Message", "Sent", "Failed", "Skipped", "Finished",
+                                          "Error"), self)
         self.team_page.admin_runs.setModel(self.admin_runs_rows)
         self.admin_sends_rows = RowsModel(("Teammate", "Campaign", "Email", "Name", "Result", "Time", "Link"), self)
         self.team_page.admin_sends.setModel(self.admin_sends_rows)
@@ -2837,8 +2838,9 @@ class MainWindow(QMainWindow):
             def g(r, c):
                 return r[idx[c]] if c in idx and idx[c] < len(r) else ""
             self.admin_runs_rows.set_rows([(g(r, "Reported")[:16].replace("T", " "), g(r, "Runner"), g(r, "Host"),
-                                            g(r, "Version"), g(r, "Campaign"), g(r, "Mode"), g(r, "Sent"),
-                                            g(r, "Failed"), g(r, "Skipped"), g(r, "Finished"), g(r, "Error"))
+                                            g(r, "Version"), g(r, "Campaign"), g(r, "Mode"), g(r, "Subject"),
+                                            g(r, "Message")[:120], g(r, "Sent"), g(r, "Failed"),
+                                            g(r, "Skipped"), g(r, "Finished"), g(r, "Error"))
                                            for r in reversed(rows)])
             total = sum(int(float(s["sent"] or 0)) for s in people)
             self.team_page.admin_summary.setText(f"{len(people)} teammate(s), {len(rows)} run(s), "

@@ -47,9 +47,10 @@ function doPost(e) {
   const stamp = new Date().toISOString();
   if (body.run) {
     const r = body.run;
-    sheet_(ss, 'runs', ['Reported','Runner','Host','Version','Campaign','Mode','Sent','Failed','Skipped',
-      'Eligible','Started','Finished','Error']).appendRow([stamp, r.runner, r.host, r.version, r.campaign,
-      r.mode, r.sent, r.failed, r.skipped, r.eligible, r.started, r.finished, r.error]);
+    sheet_(ss, 'runs', ['Reported','Runner','Host','Version','Campaign','Mode','Subject','Message','Sent',
+      'Failed','Skipped','Eligible','Started','Finished','Error']).appendRow([stamp, r.runner, r.host,
+      r.version, r.campaign, r.mode, r.subject, r.message, r.sent, r.failed, r.skipped, r.eligible,
+      r.started, r.finished, r.error]);
   }
   if (body.rows && body.rows.length) {
     const s = sheet_(ss, 'sends', ['Reported','Runner','Host','Campaign','Row','Email','Name','Result','Error','Time','Link']);
@@ -172,8 +173,10 @@ def _post(url: str, payload: dict, timeout: float = 30) -> dict:
 
 
 def build_run(runner: str, host: str, version: str, campaign: str, mode: str, sent: int, failed: int,
-              skipped: int, eligible: int, started: str, finished: str, error: str) -> dict:
+              skipped: int, eligible: int, started: str, finished: str, error: str,
+              subject: str = "", message: str = "") -> dict:
     return {"runner": runner, "host": host, "version": version, "campaign": campaign, "mode": mode,
+            "subject": subject[:300], "message": str(message)[:4000],
             "sent": sent, "failed": failed, "skipped": skipped, "eligible": eligible,
             "started": started, "finished": finished, "error": error[:300]}
 

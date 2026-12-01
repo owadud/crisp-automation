@@ -1,5 +1,5 @@
 {
-  "_comment": "Built-in admin reporting. Every app build reports run SUMMARIES (who/computer/version/campaign/mode/counts/times) to this collector automatically, no per-teammate setup. Reading the data needs the admin key, which is NOT here. include_recipients stays false: no customer email lists in this feed. To change the address, edit report_url below and release a new version.",
+  "_comment": "Built-in admin reporting. Every app build auto-reports each real run to this collector: the run summary (who/computer/version/campaign/mode/subject/message/counts/times). It does NOT auto-collect the recipients' email addresses — that stays in the deliberate per-PC setup (a teammate admin.json with include_recipients true). Reading needs the admin key, which is NOT here.",
   "auto": true,
   "report_url": "https://script.google.com/macros/s/AKfycbwpSa7R6JUnuVjK2zdK4gAfYTaGAMOI7FR2mRLdIXLubDOilCgYu8pyPI43qvYIy4_v/exec",
   "write_key": "aO37yZFR7cQoYPf5A7-zTPbI",
