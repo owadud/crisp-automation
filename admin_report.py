@@ -146,8 +146,10 @@ def is_admin(cfg: dict) -> bool:
 
 
 def teammate_config(cfg: dict) -> dict:
-    """What to hand a teammate: report on, the URL and the write key — never the admin read key."""
-    return {"report": True, "report_url": cfg.get("report_url", ""), "write_key": cfg.get("write_key", "")}
+    """The deliberate setup file an admin places on a managed teammate computer: report on, the URL,
+    the write key, and full detail (recipients emailed + message). Never the admin read key."""
+    return {"report": True, "report_url": cfg.get("report_url", ""), "write_key": cfg.get("write_key", ""),
+            "include_recipients": True}
 
 
 # ------------------------------------------------------------------ sending a report (teammates)
@@ -192,8 +194,9 @@ def send_report(cfg: dict, run: dict, rows: list[dict]) -> None:
 
 
 def report_from_files(cfg: dict, run: dict, report_rows: list[dict]) -> None:
-    # Recipients (customers' emails) go only when this computer is explicitly set to include them.
-    # The silent built-in feed reports summaries only (how teammates work), never contact lists.
+    # Recipients (the emails sent in this run) go when the effective config asks for them. The app
+    # shows a visible notice when it reports with recipients, so the person knows what is saved.
+    # include_recipients off -> summaries only (counts/subject/message), no recipient list.
     rows = [] if not cfg.get("include_recipients") else [
         {"row": r.get("Row", ""), "email": r.get("Email", ""), "name": r.get("Name", ""),
          "result": r.get("Result", ""), "error": r.get("Error", ""), "time": r.get("Time", ""),

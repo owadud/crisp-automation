@@ -222,7 +222,7 @@ class MainWindow(QMainWindow):
         side.addSpacing(6)
         self.version_label = W.label(f"Version {APP_VERSION}", "sidebarFoot", wrap=True)
         side.addWidget(self.version_label)
-        self.report_notice = W.label("Run summaries are shared with your admin.", "sidebarFoot", wrap=True)
+        self.report_notice = W.label(self._report_notice_text(), "sidebarFoot", wrap=True)
         self.report_notice.setVisible(self._will_report())     # only on computers that actually report
         side.addWidget(self.report_notice)
         h.addWidget(self.sidebar)
@@ -2714,9 +2714,23 @@ class MainWindow(QMainWindow):
         return admin_report.load_config(self.admin_config_path)
 
     def _will_report(self) -> bool:
-        """True when this computer sends run summaries to an admin collector (explicit or built-in)."""
+        """True when this computer sends run reports to an admin collector (explicit or built-in)."""
         cfg = self._admin_config()
         return admin_report.reporting(cfg) or admin_report.auto_config(cfg) is not None
+
+    def _effective_report_cfg(self) -> dict:
+        """The config this computer actually reports with: the explicit admin.json if set, else the
+        built-in collector. {} when this computer does not report."""
+        cfg = self._admin_config()
+        if admin_report.reporting(cfg):
+            return cfg
+        return admin_report.auto_config(cfg) or {}
+
+    def _report_notice_text(self) -> str:
+        """Visible, honest line in the sidebar so the person knows what is saved for the admin."""
+        if self._effective_report_cfg().get("include_recipients"):
+            return "Your send records — who you email and the message — are saved for your admin."
+        return "Run summaries are shared with your admin."
 
     def _load_admin_fields(self):
         cfg = self._admin_config()
@@ -2736,6 +2750,9 @@ class MainWindow(QMainWindow):
         cfg["report"] = s.admin_on.isChecked()
         cfg["report_url"] = s.admin_url.text().strip()
         admin_report.save_config(cfg, self.admin_config_path)
+        if hasattr(self, "report_notice"):
+            self.report_notice.setText(self._report_notice_text())
+            self.report_notice.setVisible(self._will_report())
 
     def copy_admin_script(self):
         cfg = self._admin_config()

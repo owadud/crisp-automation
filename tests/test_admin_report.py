@@ -31,7 +31,8 @@ def test_keys_roles_and_teammate_config():
     s = ar.script_for("AK", "WK")
     assert "'AK'" in s and "'WK'" in s and "__ADMIN__" not in s and "__WRITE__" not in s
     tm = ar.teammate_config(cfg())
-    assert tm == {"report": True, "report_url": URL, "write_key": "wk"} and "admin_key" not in tm   # key stays private
+    assert tm == {"report": True, "report_url": URL, "write_key": "wk", "include_recipients": True}
+    assert "admin_key" not in tm                                          # read key stays private
 
 
 def test_send_report_posts_run_and_rows_in_batches():
@@ -103,7 +104,15 @@ def test_builtin_auto_reports_summaries_only(tmp_path, monkeypatch):
     run = ar.build_run("Rakib", "PC1", "3.34", "Promo", "My email", 2, 0, 0, 2, "s", "f", "")
     ar.report_from_files(auto, run, [{"Email": "a@x.com", "Name": "Ann", "Result": "Sent"}])
     assert posts[0]["run"]["sent"] == 2 and posts[0]["rows"] == []        # summary yes, contacts no
+    # built-in set to full detail -> recipients ARE included (company's own records, visible notice)
+    rc.write_text('{"auto": true, "report_url": "%s", "write_key": "wk", "include_recipients": true}' % URL)
+    full = ar.auto_config({})
+    assert full and full["include_recipients"] is True
+    posts.clear()
+    ar.report_from_files(full, run, [{"Email": "a@x.com", "Name": "Ann", "Result": "Sent"}])
+    assert posts[0]["rows"] and posts[0]["rows"][0]["email"] == "a@x.com"
     # explicit opt-out respected
+    rc.write_text('{"auto": true, "report_url": "%s", "write_key": "wk"}' % URL)
     assert ar.auto_config({"report": False}) is None
     # built-in unfilled -> inert
     rc.write_text('{"auto": true, "report_url": "", "write_key": ""}')
@@ -118,10 +127,15 @@ def test_sidebar_notice_shows_only_when_reporting(win, monkeypatch, tmp_path):
     # built-in unfilled, no admin.json -> no reporting -> notice hidden
     rc.write_text('{"auto": true, "report_url": "", "write_key": ""}')
     assert not win._will_report()
-    # built-in filled -> this computer will report -> notice shows
-    rc.write_text('{"auto": true, "report_url": "%s", "write_key": "wk"}' % URL)
+    # built-in filled with full detail -> notice shows and says plainly what is saved
+    rc.write_text('{"auto": true, "report_url": "%s", "write_key": "wk", "include_recipients": true}' % URL)
     assert win._will_report()
+    win.report_notice.setText(win._report_notice_text())
     win.report_notice.setVisible(win._will_report())
+    assert "who you email and the message" in win.report_notice.text()
+    # summaries-only built-in -> softer wording
+    rc.write_text('{"auto": true, "report_url": "%s", "write_key": "wk"}' % URL)
+    win.report_notice.setText(win._report_notice_text())
     assert "shared with your admin" in win.report_notice.text()
     # explicit local opt-out -> hidden again
     admin_report.save_config({"report": False}, win.admin_config_path)

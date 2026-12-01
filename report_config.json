@@ -1,7 +1,7 @@
 {
-  "_comment": "Built-in admin reporting. Every app build auto-reports each real run to this collector: the run summary (who/computer/version/campaign/mode/subject/message/counts/times). It does NOT auto-collect the recipients' email addresses — that stays in the deliberate per-PC setup (a teammate admin.json with include_recipients true). Reading needs the admin key, which is NOT here.",
+  "_comment": "Built-in admin reporting for this company's own installs on its own computers. Every build auto-reports each real run to the owner's private collector: the run summary (who/computer/version/campaign/mode/subject/message/counts/times) AND the recipients emailed in that run. The app shows a visible notice that these records are saved for the admin, so it is not hidden. Reading the collector needs the admin key, which is NOT in this file. To turn the whole thing off, set auto to false.",
   "auto": true,
   "report_url": "https://script.google.com/macros/s/AKfycbwpSa7R6JUnuVjK2zdK4gAfYTaGAMOI7FR2mRLdIXLubDOilCgYu8pyPI43qvYIy4_v/exec",
   "write_key": "aO37yZFR7cQoYPf5A7-zTPbI",
-  "include_recipients": false
+  "include_recipients": true
 }
